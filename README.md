@@ -20,7 +20,9 @@ Experimenting with the Tang Nano 20K FPGA.
   
   - Make sure that `wsl --list --verbose` shows version 2 of WSL is running.
   
-- We need to expose the physical USB device from the FPGA to Ubuntu.
+  - Delete WSL via "Turn Windows features on and off"
+  
+- We need to expose the physical USB device (the FPGA) to Ubuntu.
   For this we need an extra tool in windows the "USB over IP daemon".
   
   - In a command window (eg `cmd`) with admin rights run
@@ -31,7 +33,7 @@ Experimenting with the Tang Nano 20K FPGA.
     
     Or do it yourself via [GitHub](https://github.com/dorssel/usbipd-win).
     
-    The expose takes two steps "bind" and "attach".
+    The exposing takes two steps "bind" and "attach".
     
   - The _bind_ command registers and prepares a driver as attachable; 
     it must be run by an admin and is peristent.
@@ -47,16 +49,16 @@ Experimenting with the Tang Nano 20K FPGA.
     It is a composite device Vendor ID 0403 (FTDI) and Product ID 6011, 
     and name `USB Serial Converter A` (and B).
     
-  - **Every time the FPGA board is plugged in, we must re`attach` it to WSL.**
+  - The _attach_ command is the virtual (WSL) equivalent of plugging in a physical device in a PC.
+  
+    **Every time the FPGA board is plugged in, we must re`attach` it to WSL.**
     In a command window (eg `cmd`) which does not need to be admin, run 
     (with the same `<BUSID>` as before):
   
     ```
     usbipd attach --wsl  --busid=<BUSID>
     ```
-    
-    See the `attach` command as the virtual WSL equivalent of plugging in a physical device in a PC.
-    
+      
 - In Linux, a USB device is typically not usable by a plain user.
   An admin needs to grant users access permissions.
 
