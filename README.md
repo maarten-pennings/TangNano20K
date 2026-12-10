@@ -116,6 +116,8 @@ These are the installation steps.
     ```
 
    Can we do a simple write test?
+   Like `echo sometext > /dev/ttyUSB0`.
+  What about `openFPGSLoader -b tangnano20k --detect`.
   
 (end)
 
