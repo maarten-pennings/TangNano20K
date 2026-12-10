@@ -70,7 +70,7 @@ After installing this tool, the exposing takes two steps "bind" and "attach".
   It is a composite device with Vendor ID 0403 (FTDI) and Product ID 6010, 
   and name `USB Serial Converter A` (and B).
   
-  ![USBIPD BIND](usbipd.png)
+  ![usbipd bind](imgs/usbipd.png)
   
 - The _attach_ command is the virtual (WSL) equivalent of plugging in a physical device in a PC.
 
@@ -120,9 +120,12 @@ After installing this tool, the exposing takes two steps "bind" and "attach".
 Install FPGA tooling, we go for yosys.
 
 - Download from [yosys – Yosys Open SYnthesis Suite](https://github.com/YosysHQ/yosys) page _releases_.
-- I used 7-zip to unzip `oss-cad-suite-linux-x64-20261205.tgz` to `oss-cad-suite-linux-x64-20261205.tar`.
-- Copy the file to the Ubuntu home directory and execute `tar xvf oss-cad-suite-linux-x64-20261205.tar`.
 
+- I used 7-zip to unzip `oss-cad-suite-linux-x64-20261205.tgz` to `oss-cad-suite-linux-x64-20261205.tar`.
+
+- Copy the file to the Ubuntu home directory and execute `tar xvf oss-cad-suite-linux-x64-20261205.tar`.
+  You must run this in Linux because there are file system links present.
+  
 - Test if the tooling can reach the FPGA.
 
   ```bash
@@ -149,12 +152,15 @@ Install FPGA tooling, we go for yosys.
           irlength 8
   ⦗OSS CAD Suite⦘ maarten@Dell-laptop:~$
   ```
+  
+  Contact!
 
 ### Recall
 
-Each time we replug the FPGA, we have to run the "usbipd attach" batch file in Windows.
+Each time we plug the FPGA, we have to run the `usbipd bind --busid=<BUSID>` 
+or the batch file with that command in _Windows_.
 
-Each time we open a new bash, we have to run `source oss-cad-suite/environment` to 
+Each time we open a new _bash_, we have to run `source oss-cad-suite/environment` to 
 add yosys to the environment.
 
 
