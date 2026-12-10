@@ -8,71 +8,95 @@ Experimenting with the Tang Nano 20K FPGA.
 I decided to use the tooling under Linux - but I have a Windows machine.
 These are the installation steps.
 
-- Add Linux to the Windows machine.
+### Install WSL/Ubuntu
 
-  - In a command window (eg `cmd`) with _admin rights_ run
-    
-    ```
-    wsl --install
-    ```
-    
-    This create a hypervisor. After a reboot of the PC
-    it installs Ubuntu.
-    
-  - You might run `wsl --update` to get the latest wsl version.
+Add Linux (Ubuntu) to the Windows machine.
+
+- In a command window (eg `cmd`) with _admin rights_ run
   
-  - Make sure that `wsl --list --verbose` shows version 2 of WSL is running.
+  ```
+  wsl --install
+  ```
   
-  Note: to delete WSL use "Turn Windows features on and off".
+  This create a hypervisor. After a reboot of the PC it installs Ubuntu.
+  If not, force install with `wsl --install Ubuntu`.
   
-- We need to expose the physical USB device (the FPGA) to Ubuntu.
-  For this we need an extra tool in windows: the "USB over IP daemon".
-  After install, the exposing takes two steps "bind" and "attach".
+- You might run `wsl --update` to get the latest wsl version.
+
+- Make sure that `wsl --list --verbose` shows version 2 of WSL is running.
+
+- You can start `bash` by typing that command.
+  Your Ubuntu directory is mounted in the Windows Explorer.
+
+![Ubuntu home](imgs/ubuntu-home-dir.png)
+ 
+
+### Expose FPGA USB in WSL
+
+We need to expose the physical USB device (the FPGA) to Ubuntu.
+For this we need an extra tool in windows: the "USB over IP daemon".
+After installing this tool, the exposing takes two steps "bind" and "attach".
   
-  - In a command window (eg `cmd`) with _admin rights_ run
-    
-    ```
-    winget install --interactive --exact dorssel.usbipd-win
-    ```
-    
-    Or do the install by hand via [GitHub](https://github.com/dorssel/usbipd-win).
-    
-  - The _bind_ command registers and prepares a driver as attachable.
-    Bind must be run by an admin and is peristent.
-    Plug the FPGA into the Windows machine.
-    In a command window (eg `cmd`) with _admin rights_ run 
-    
-    ```
-    usbipd list
-    usbipd bind --busid=<BUSID>
-    ```
-    
-    to first find the `<BUSID>` (in my case `2-2`) of the FTDI device. 
-    It is a composite device with Vendor ID 0403 (FTDI) and Product ID 6011, 
-    and name `USB Serial Converter A` (and B).
-    
-  - The _attach_ command is the virtual (WSL) equivalent of plugging in a physical device in a PC.
+- In a command window (eg `cmd`) with _admin rights_ run
   
-    **Every time the FPGA board is plugged in, we must re`attach` it to WSL.**
-    In a command window (eg `cmd`) which does not need to be admin, run 
-    (with the same `<BUSID>` as before):
+  ```
+  winget install --interactive --exact dorssel.usbipd-win
+  ```
   
-    ```
-    usbipd attach --wsl  --busid=<BUSID>
-    ```
-      
+  Or do the install by hand via [GitHub](https://github.com/dorssel/usbipd-win).
+  
+  A reboot is needed.
+  
+- Plug the FPGA into the Windows machine.
+  
+  In Windows Device Manager it pops up as two COM ports.
+  
+  ![Tang Nano 20k as two COM ports](imgs/devicemanager.png)
+
+  (Note: if you run the FPGA tooling under Windows instead of Linux,
+  You need Zadig to replace the COM drivers with WinUSB driver).
+  
+- The _bind_ command registers and prepares a driver as attachable.
+  Bind must be run by an admin and is persistent.
+  
+  In a command window (eg `cmd`) with _admin rights_ run 
+  
+  ```
+  usbipd list
+  usbipd bind --busid=<BUSID>
+  ```
+  
+  to first find the `<BUSID>` (in my case `2-2`) of the FTDI device. 
+  It is a composite device with Vendor ID 0403 (FTDI) and Product ID 6010, 
+  and name `USB Serial Converter A` (and B).
+  
+  ![USBIPD BIND](usbipd.png)
+  
+- The _attach_ command is the virtual (WSL) equivalent of plugging in a physical device in a PC.
+
+  **Every time the FPGA board is plugged in, we must re`attach` it to WSL.**
+  In a command window (eg `cmd`) which does not need to be admin, run 
+  (with the same `<BUSID>` as before):
+
+  ```
+  usbipd attach --wsl  --busid=<BUSID>
+  ```
+  
+  You could make a [batch file](imgs/fpga-attach-wsl.bat) for that.
+  
+  The two devices are no longer present in Windows Device Manager, but they 
+  do pop up in Linux.
+  
+  ```
+  maarten@Dell-laptop:~$ ls /dev/ttyUSB*
+  /dev/ttyUSB0  /dev/ttyUSB1
+  ```
+  
 - In Linux, a USB device is typically not usable by a plain user.
   An admin needs to grant users access permissions.
 
-  - After inserting the FPGA and the attach command, run (install) in a bash shell
-
-    ```
-    lsusb
-    ```
-
-    and find the new device.
-
-  - Make the device accessible to plain users. In bash use `sudo` because we need admin rights
+  - Make the device (persistently) accessible to plain users. 
+    In bash use `sudo` because we need admin rights
   
     ```
     sudo vi /etc/udev/rules.d/99-usb-device.rules
@@ -81,43 +105,58 @@ These are the installation steps.
     and add the line
     
     ```
-    SUBSYSTEM=="usb", ATTR{idVendor}=="2341", ATTR{idProduct}=="0043", MODE="0660", GROUP="plugdev", TAG+="uaccess"
-    ```
-
-    `TAG+="uaccess"` 
-    Grants read/write access dynamically to the active local desktop session user via `systemd-logind` 
-    (best for desktop workstations; works without adding the user to a group).
-
-    `GROUP="plugdev", MODE="0660"`: Grants group read/write access to members of `plugdev` 
-    (or another existing group such as `dialout` for serial devices), 
-    useful for headless or multi-user access.
-
-    `MODE="0666"`: Grants read/write access to all local users 
-    (simplest for local single-user dev machines, though less restrictive than group or uaccess rules).
-    
-  - We might need to create a `plugdev` group and add the user
-  - 
-    ```
-    sudo groupadd -f plugdev
-    sudo usermod -aG plugdev "$USER"
+    SUBSYSTEM=="usb", MODE="0666"
     ```
     
-  - Reload the udev rules
+  - Reload the udev rules and trigger re-evaluating all devices.
   
     ```
     sudo udevadm control --reload-rules
     sudo udevadm trigger
     ```
   
-  - Check presence of the device; we should find two with
-  
-    ```
-    ls -l /dev/ttyUSB*
-    ```
+### FPGA tooling 
 
-   Can we do a simple write test?
-   Like `echo sometext > /dev/ttyUSB0`.
-  What about `openFPGSLoader -b tangnano20k --detect`.
-  
+Install FPGA tooling, we go for yosys.
+
+- Download from [yosys – Yosys Open SYnthesis Suite](https://github.com/YosysHQ/yosys) page _releases_.
+- I used 7-zip to unzip `oss-cad-suite-linux-x64-20261205.tgz` to `oss-cad-suite-linux-x64-20261205.tar`.
+- Copy the file to the Ubuntu home directory and execute `tar xvf oss-cad-suite-linux-x64-20261205.tar`.
+
+- Test if the tooling can reach the FPGA.
+
+  ```bash
+  maarten@Dell-laptop:~$ ls -al
+  total 36
+  drwxr-x---  5 maarten maarten 4096 Dec 10 23:49 .
+  drwxr-xr-x  3 root    root    4096 Dec 10 22:54 ..
+  -rw-------  1 maarten maarten   11 Dec 10 22:54 .bash_history
+  -rw-r--r--  1 maarten maarten  220 Dec 10 22:54 .bash_logout
+  -rw-r--r--  1 maarten maarten 3771 Dec 10 22:54 .bashrc
+  drwxr-x---  4 maarten maarten 4096 Dec 10 22:54 .cache
+  drwxr-x---  3 maarten maarten 4096 Dec 10 22:54 .config
+  -rw-rw-r--  1 maarten maarten    0 Dec 10 22:54 .motd_shown
+  -rw-r--r--  1 maarten maarten  807 Dec 10 22:54 .profile
+  drwxr-xr-x 12 maarten maarten 4096 Dec  5 09:48 oss-cad-suite
+  maarten@Dell-laptop:~$ source oss-cad-suite/environment
+  ⦗OSS CAD Suite⦘ maarten@Dell-laptop:~$ openFPGALoader -b tangnano20k --detect
+  Jtag frequency : requested 6.00MHz    -> real 6.00MHz
+  index 0:
+          idcode 0x81b
+          manufacturer Gowin
+          family GW2A
+          model  GW2A(R)-18(C)
+          irlength 8
+  ⦗OSS CAD Suite⦘ maarten@Dell-laptop:~$
+  ```
+
+### Recall
+
+Each time we replug the FPGA, we have to run the "usbipd attach" batch file in Windows.
+
+Each time we open a new bash, we have to run `source oss-cad-suite/environment` to 
+add yosys to the environment.
+
+
 (end)
 
