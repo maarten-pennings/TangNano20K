@@ -26,16 +26,18 @@ Add Linux (Ubuntu) to the Windows machine.
 - Make sure that `wsl --list --verbose` shows version 2 of WSL is running.
 
 - You can start `bash` by typing that command.
-  Your Ubuntu directory is mounted in the Windows Explorer.
 
-![Ubuntu home](imgs/ubuntu-home-dir.png)
+- Your Ubuntu directory is mounted in the Windows Explorer.
+
+  ![Ubuntu home](imgs/ubuntu-home-dir.png)
  
 
 ### Expose FPGA USB in WSL
 
-We need to expose the physical USB device (the FPGA) to Ubuntu.
+We need to expose the _physical_ USB device (the FPGA) to _virtual_ Ubuntu machine.
+
 For this we need an extra tool in windows: the "USB over IP daemon".
-After installing this tool, the exposing takes two steps "bind" and "attach".
+After installing this tool, the "exposing" takes two steps "bind" and "attach".
   
 - In a command window (eg `cmd`) with _admin rights_ run
   
@@ -56,7 +58,7 @@ After installing this tool, the exposing takes two steps "bind" and "attach".
   (Note: if you run the FPGA tooling under Windows instead of Linux,
   You need Zadig to replace the COM drivers with WinUSB driver).
   
-- The _bind_ command registers and prepares a driver as attachable.
+- The _bind_ command registers and prepares a USB device as attachable.
   Bind must be run by an admin and is persistent.
   
   In a command window (eg `cmd`) with _admin rights_ run 
@@ -75,6 +77,7 @@ After installing this tool, the exposing takes two steps "bind" and "attach".
 - The _attach_ command is the virtual (WSL) equivalent of plugging in a physical device in a PC.
 
   **Every time the FPGA board is plugged in, we must re`attach` it to WSL.**
+  
   In a command window (eg `cmd`) which does not need to be admin, run 
   (with the same `<BUSID>` as before):
 
@@ -84,8 +87,8 @@ After installing this tool, the exposing takes two steps "bind" and "attach".
   
   You could make a [batch file](imgs/fpga-attach-wsl.bat) for that.
   
-  The two devices are no longer present in Windows Device Manager, but they 
-  do pop up in Linux.
+  After the "attach", the two devices are no longer present in Windows Device Manager, 
+  instead they pop up in Linux.
   
   ```
   maarten@Dell-laptop:~$ ls /dev/ttyUSB*
@@ -95,25 +98,26 @@ After installing this tool, the exposing takes two steps "bind" and "attach".
 - In Linux, a USB device is typically not usable by a plain user.
   An admin needs to grant users access permissions.
 
-  - Make the device (persistently) accessible to plain users. 
-    In bash use `sudo` because we need admin rights
+  Make the device (persistently) accessible to plain users. 
+  In bash use `sudo` because we need admin rights
   
-    ```
-    sudo vi /etc/udev/rules.d/99-usb-device.rules
-    ```
+  ```
+  sudo vi /etc/udev/rules.d/99-usb-device.rules
+  ```
 
-    and add the line
+  and add the line (we could make it more specific by adding USB vendor ID etc)
     
-    ```
-    SUBSYSTEM=="usb", MODE="0666"
-    ```
+  ```
+  SUBSYSTEM=="usb", MODE="0666"
+  ```
     
-  - Reload the udev rules and trigger re-evaluating all devices.
+  Reload the udev rules and trigger re-evaluating all devices.
   
-    ```
-    sudo udevadm control --reload-rules
-    sudo udevadm trigger
-    ```
+  ```
+  sudo udevadm control --reload-rules
+  sudo udevadm trigger
+  ```
+
   
 ### FPGA tooling 
 
@@ -126,7 +130,7 @@ Install FPGA tooling, we go for yosys.
 - Copy the file to the Ubuntu home directory and execute `tar xvf oss-cad-suite-linux-x64-20261205.tar`.
   You must run this in Linux because there are file system links present.
   
-- Test if the tooling can reach the FPGA.
+- Test if the tooling can reach the FPGA, note the `source oss-cad-suite/environment`
 
   ```bash
   maarten@Dell-laptop:~$ ls -al
