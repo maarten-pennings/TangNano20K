@@ -159,6 +159,15 @@ Install FPGA tooling, we go for yosys.
   
   Contact!
 
+### Other
+
+I plan to use `make` for the FPGA tooling, so I installed it
+
+```
+sudo apt install make
+```
+
+
 ### Recall
 
 Each time we plug the FPGA, we have to run the `usbipd bind --busid=<BUSID>` 
@@ -167,6 +176,14 @@ or the batch file with that command in _Windows_.
 Each time we open a new _bash_, we have to run `source oss-cad-suite/environment` to 
 add yosys to the environment.
 
+
+## Examples
+
+- [001gate](projs/001gate) an AND gate between S1/S2 and LED0.
+- [002gates](projs/002gates) LED0 shows S1, LED1 shows S2, LED4 shows S1 AND S2, LED5 shows S1 OR S2.
+- [003srff](projs/003srff) set/reset flip flop: LED0 shows S1, LED1 shows S2, LED4 shows QN, LED5 shows Q.
+   This example has a loop, so I added --ignore-loops to nextpnr;
+   this bypasses timing checks around the loop.
 
 (end)
 
