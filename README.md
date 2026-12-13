@@ -170,20 +170,25 @@ sudo apt install make
 
 ### Recall
 
-Each time we plug the FPGA, we have to run the `usbipd bind --busid=<BUSID>` 
-or the batch file with that command in _Windows_.
-
 Each time we open a new _bash_, we have to run `source oss-cad-suite/environment` to 
 add yosys to the environment.
 
+Each time we plug the FPGA, we have to run the `usbipd bind --busid=<BUSID>` 
+or the batch file with that command in _Windows_.
 
+The `gowin_pack` step in the makefiles used in below projects gives a user warning, three times,
+that some Python package is missing. It is just a warning.
+
+ 
 ## Examples
 
 - [001gate](projs/001gate) an AND gate between S1/S2 and LED0.
 - [002gates](projs/002gates) LED0 shows S1, LED1 shows S2, LED4 shows S1 AND S2, LED5 shows S1 OR S2.
 - [003srff](projs/003srff) set/reset flip flop: LED0 shows S1, LED1 shows S2, LED4 shows QN, LED5 shows Q.
    This example has a loop, so I added --ignore-loops to nextpnr;
-   this bypasses timing checks around the loop.
+   this bypasses timing checks around the loop. I guess I violate some Verilog rules I'm not aware of.
+- [004srff](projs/003srff) set/reset flip flop: LED0 shows S1, LED1 shows S2, LED4 shows QN, LED5 shows Q.
+   This example uses a `reg` instead of looped NOR ports. But again, I'm violating some Verilog rules I'm not yet aware of.
 
 (end)
 
